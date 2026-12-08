@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrar · Escala 5x2 Aurora</title>
+  <link rel="stylesheet" href="/estilo.css">
+</head>
+<body>
+  <main class="cartao">
+    <h1 class="marca">Rede Aurora</h1>
+    <p class="sub">Entre para ver e montar as escalas 5x2.</p>
+
+    <div id="msg" class="mensagem" role="alert" hidden></div>
+    <p id="aviso" class="mensagem ok" hidden>Cadastro feito! Agora é só entrar.</p>
+
+    <form id="form" novalidate>
+      <label>Usuário ou e-mail
+        <input name="identificador" autocomplete="username" required autofocus>
+      </label>
+      <label>Senha
+        <input name="senha" type="password" autocomplete="current-password" required>
+      </label>
+      <button type="submit">Entrar</button>
+    </form>
+
+    <p class="rodape">Ainda não tem conta? <a href="/cadastro.html">Cadastre-se</a></p>
+  </main>
+  <script src="/app.js"></script>
+  <script>
+    if (location.search.includes('cadastrado')) document.getElementById('aviso').hidden = false;
+    ligarFormulario('form', '/api/login', () => { location.href = '/escala.html'; });
+  </script>
+</body>
+</html>

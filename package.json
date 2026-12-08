@@ -1,0 +1,12 @@
+{
+  "name": "escala-5x2-aurora",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sistema web de escalas 5x2 da Rede Aurora",
+  "type": "commonjs",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node src/servidor.js",
+    "test": "node --test \"teste/*.test.js\""
+  }
+}

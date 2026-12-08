@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cadastro · Escala 5x2 Aurora</title>
+  <link rel="stylesheet" href="/estilo.css">
+</head>
+<body>
+  <main class="cartao">
+    <h1 class="marca">Criar conta</h1>
+    <p class="sub">Preencha os dados para acessar o sistema.</p>
+
+    <div id="msg" class="mensagem" role="alert" hidden></div>
+
+    <form id="form" novalidate>
+      <label>Nome
+        <input name="nome" autocomplete="name" required autofocus>
+      </label>
+      <label>Usuário
+        <input name="usuario" autocomplete="username" required>
+      </label>
+      <label>E-mail
+        <input name="email" type="email" autocomplete="email" required>
+      </label>
+      <label>Senha (mínimo 8 caracteres)
+        <input name="senha" type="password" autocomplete="new-password" minlength="8" required>
+      </label>
+      <button type="submit">Cadastrar</button>
+    </form>
+
+    <p class="rodape">Já tem conta? <a href="/login.html">Entrar</a></p>
+  </main>
+  <script src="/app.js"></script>
+  <script>
+    ligarFormulario('form', '/api/cadastro', () => { location.href = '/login.html?cadastrado=1'; });
+  </script>
+</body>
+</html>

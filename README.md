@@ -30,6 +30,17 @@ queremos ver como você usa a IA, não só o resultado.
 
 A cada mensagem, o prompt vai sozinho para `prompts/claude-code/<data>.md`. Não apague nem edite esses arquivos.
 
+## Como rodar o sistema
+
+Precisa do Node 22.13 ou mais novo (testado no 24). Não há dependências para instalar.
+
+```text
+npm start      # abre em http://localhost:3000 (a tela inicial é o login)
+npm test       # testes de cadastro e login
+```
+
+O banco é um arquivo SQLite local em `banco/aurora.db`, criado na primeira execução e fora do git.
+
 ## Pastas
 
 | Pasta ou arquivo | O que vai nela |
@@ -39,4 +50,8 @@ A cada mensagem, o prompt vai sozinho para `prompts/claude-code/<data>.md`. Não
 | `DECISOES.md` | As suas decisões, com as suas palavras |
 | `dados/` | As lojas, os colaboradores, a cobertura mínima e as férias |
 | `saida/` | A escala que o seu sistema gerar ou salvar |
+| `src/` | O servidor: `servidor.js`, `banco.js`, `autenticacao.js` e uma pasta `rotas/` com um arquivo por área |
+| `publico/` | As telas (HTML, CSS e JS do navegador) |
+| `teste/` | Os testes automatizados |
+| `banco/` | O arquivo do banco SQLite (não vai para o git) |
 | `prompts/` | O histórico dos prompts, preenchido sozinho |

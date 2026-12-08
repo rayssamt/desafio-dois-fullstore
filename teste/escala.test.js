@@ -1,0 +1,62 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const { abrirBanco } = require('../src/banco');
+const { criarServidor } = require('../src/servidor');
+const { carregarLoja } = require('../src/dados/loja');
+const { lerCsv } = require('../src/dados/csv');
+
+const PASTA = path.join(__dirname, '..', 'dados');
+const hashDados = () => crypto.createHash('sha256').update(
+  fs.readdirSync(PASTA).sort().map((f) => fs.readFileSync(path.join(PASTA, f))).join('\0')).digest('hex');
+
+test('lê os CSVs da loja: duplicata, datas dd/mm/aaaa, cargo e indisponibilidades', () => {
+  const antes = hashDados();
+  const l = carregarLoja('L004');
+  const por = Object.fromEntries(l.colaboradores.map((c) => [c.id, c]));
+  assert.strictEqual(l.colaboradores.length, 11);
+  assert.strictEqual(l.colaboradores.filter((c) => c.id === 'C0033').length, 1);
+  assert.strictEqual(l.dias.length, 28);
+  assert.strictEqual(por.C1203.admissao, '2027-03-17');
+  assert.strictEqual(por.C0036.cargo, 'vendedor');
+  assert.ok(por.C1203.indisponiveis.includes('2027-03-16') && !por.C1203.indisponiveis.includes('2027-03-17'));
+  assert.ok(por.C0038.indisponiveis.includes('2027-03-20') && !por.C0038.indisponiveis.includes('2027-03-19'));
+  assert.deepStrictEqual(por.C0035.indisponiveis[0], '2027-03-08');
+  assert.strictEqual(por.C0036.indisponiveis.length, 7); // férias 17/03 a 23/03
+  assert.deepStrictEqual(l.cobertura, { seg: 5, ter: 5, qua: 5, qui: 6, sex: 7, sab: 8, dom: 7 });
+  assert.strictEqual(hashDados(), antes, 'os CSVs não podem mudar');
+});
+
+test('leitor de CSV respeita aspas e vírgulas', () => {
+  assert.deepStrictEqual(lerCsv('a,b\n1,"x, y"\n'), [{ a: '1', b: 'x, y' }]);
+});
+
+test('API da escala exige login e grava só dias disponíveis', async () => {
+  const servidor = criarServidor(abrirBanco(':memory:'));
+  await new Promise((r) => servidor.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${servidor.address().port}`;
+  const json = (rota, metodo, corpo, cookie) => fetch(base + rota, {
+    method: metodo, headers: { 'Content-Type': 'application/json', ...(cookie && { Cookie: cookie }) }, body: corpo && JSON.stringify(corpo),
+  });
+  try {
+    assert.strictEqual((await json('/api/escala/dados', 'GET')).status, 401);
+    assert.strictEqual((await json('/api/escala', 'PUT', {})).status, 401);
+
+    await json('/api/cadastro', 'POST', { nome: 'Ana', usuario: 'ana', email: 'a@a.test', senha: 'senha-segura-1' });
+    const cookie = (await json('/api/login', 'POST', { identificador: 'ana', senha: 'senha-segura-1' })).headers.get('set-cookie').split(';')[0];
+
+    assert.strictEqual((await json('/api/escala', 'PUT', { data: '2027-03-02', colaborador: 'C0031', trabalha: true }, cookie)).status, 200);
+    assert.strictEqual((await json('/api/escala', 'PUT', { data: '2027-03-09', colaborador: 'C0035', trabalha: true }, cookie)).status, 409); // férias
+    assert.strictEqual((await json('/api/escala', 'PUT', { data: '2027-03-10', colaborador: 'C1203', trabalha: true }, cookie)).status, 409); // antes da admissão
+    assert.strictEqual((await json('/api/escala', 'PUT', { data: '2027-04-01', colaborador: 'C0031', trabalha: true }, cookie)).status, 400);
+    assert.strictEqual((await json('/api/escala', 'PUT', { data: '2027-03-02', colaborador: 'X', trabalha: true }, cookie)).status, 400);
+
+    let esc = await (await json('/api/escala', 'GET', null, cookie)).json();
+    assert.deepStrictEqual(esc.trabalham, { '2027-03-02': ['C0031'] });
+    await json('/api/escala', 'PUT', { data: '2027-03-02', colaborador: 'C0031', trabalha: false }, cookie);
+    esc = await (await json('/api/escala', 'GET', null, cookie)).json();
+    assert.deepStrictEqual(esc.trabalham, {});
+  } finally { servidor.close(); }
+});

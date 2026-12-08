@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Escala · Escala 5x2 Aurora</title>
+  <link rel="stylesheet" href="/estilo.css">
+</head>
+<body class="larga">
+  <header class="topo">
+    <div>
+      <h1 id="titulo">Escala</h1>
+      <p id="periodo"></p>
+    </div>
+    <button id="sair" class="secundario" type="button">Sair</button>
+  </header>
+  <div id="msg" class="mensagem" role="alert" hidden></div>
+  <div class="rolagem"><table class="escala" id="tabela" aria-label="Escala da loja"></table></div>
+  <p class="legenda">Clique em um dia para marcar trabalho (roxo) ou folga (branco). Dias listrados: férias, antes da admissão ou depois do desligamento. Rodapé: quantos trabalham / cobertura mínima do dia.</p>
+  <script src="/app.js"></script>
+  <script>
+    const NOMES = { seg: 'S', ter: 'T', qua: 'Q', qui: 'Q', sex: 'S', sab: 'S', dom: 'D' };
+    const tabela = document.getElementById('tabela');
+    const msg = document.getElementById('msg');
+    let loja, trabalham = {};
+
+    const fmt = (iso) => iso.slice(8) + '/' + iso.slice(5, 7);
+    const el = (tag, props = {}, ...filhos) => { const e = Object.assign(document.createElement(tag), props); e.append(...filhos); return e; };
+
+    async function carregar() {
+      const [dados, escala] = await Promise.all([fetch('/api/escala/dados'), fetch('/api/escala')]);
+      if (dados.status === 401 || escala.status === 401) { location.href = '/login.html'; return; }
+      loja = await dados.json();
+      trabalham = (await escala.json()).trabalham;
+      desenhar();
+    }
+
+    function trabalha(data, id) { return (trabalham[data] || []).includes(id); }
+
+    function desenhar() {
+      document.getElementById('titulo').textContent = `Escala · ${loja.loja.nome} (${loja.loja.id})`;
+      document.getElementById('periodo').textContent = `${fmt(loja.periodo.inicio)} a ${fmt(loja.periodo.fim)}/2027 · gerente: ${loja.loja.gerente}`;
+      tabela.replaceChildren();
+
+      const semanas = el('tr', {}, el('th', { className: 'nome' }, 'Semana'));
+      const dias = el('tr', {}, el('th', { className: 'nome' }, 'Colaborador'));
+      for (let s = 0; s < 4; s++) semanas.append(el('th', { className: 'semana', colSpan: 7 }, `Semana ${s + 1}`));
+      for (const d of loja.dias) dias.append(el('th', { className: d.dia === 'dom' ? 'dom' : '', title: d.data }, `${NOMES[d.dia]}\n${d.data.slice(8)}`));
+      tabela.append(el('thead', {}, semanas, dias));
+
+      const corpo = el('tbody');
+      for (const c of loja.colaboradores) {
+        const nome = el('th', { className: 'nome', scope: 'row' }, c.nome, el('small', {}, c.cargo));
+        if (c.anotacao) nome.append(el('small', { className: 'nota' }, c.anotacao));
+        const tr = el('tr', {}, nome);
+        for (const d of loja.dias) {
+          const indisp = c.indisponiveis.includes(d.data);
+          const on = trabalha(d.data, c.id);
+          const b = el('button', {
+            type: 'button', className: 'cel' + (on ? ' trab' : '') + (indisp ? ' indisp' : ''),
+            disabled: indisp, textContent: on ? '✓' : '',
+            title: indisp ? 'Indisponível' : `${c.nome} · ${fmt(d.data)}`,
+          });
+          b.setAttribute('aria-pressed', String(on));
+          b.setAttribute('aria-label', `${c.nome}, ${fmt(d.data)}: ${indisp ? 'indisponível' : on ? 'trabalha' : 'folga'}`);
+          b.addEventListener('click', () => alternar(c.id, d.data, !trabalha(d.data, c.id)));
+          tr.append(el('td', { className: d.dia === 'dom' ? 'dom' : '' }, b));
+        }
+        corpo.append(tr);
+      }
+      tabela.append(corpo);
+
+      const rodape = el('tr', {}, el('th', { className: 'nome' }, 'Trabalham / mínimo'));
+      for (const d of loja.dias) rodape.append(el('td', { className: d.dia === 'dom' ? 'dom' : '' }, `${(trabalham[d.data] || []).length}/${loja.cobertura[d.dia]}`));
+      tabela.append(el('tfoot', {}, rodape));
+    }
+
+    async function alternar(id, data, valor) {
+      msg.hidden = true;
+      const r = await fetch('/api/escala', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data, colaborador: id, trabalha: valor }) });
+      if (r.ok) {
+        const lista = new Set(trabalham[data] || []);
+        valor ? lista.add(id) : lista.delete(id);
+        trabalham[data] = [...lista];
+        return desenhar();
+      }
+      msg.textContent = (await r.json().catch(() => ({}))).erro || 'Não foi possível salvar.';
+      msg.hidden = false;
+    }
+
+    document.getElementById('sair').addEventListener('click', async () => { await chamarApi('/api/logout'); location.href = '/login.html'; });
+    carregar().catch(() => { msg.textContent = 'Não foi possível carregar a escala.'; msg.hidden = false; });
+  </script>
+</body>
+</html>

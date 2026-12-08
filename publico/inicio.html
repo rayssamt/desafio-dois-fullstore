@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Início · Escala 5x2 Aurora</title>
+  <link rel="stylesheet" href="/estilo.css">
+</head>
+<body>
+  <main class="cartao">
+    <h1 class="marca">Olá, <span id="nome"></span></h1>
+    <p class="sub">Você está dentro do sistema de escalas 5x2. O cadastro de lojistas e a escala entram nas próximas telas.</p>
+    <p><a href="/escala.html">Abrir a escala da loja</a></p>
+    <button id="sair" class="secundario" type="button">Sair</button>
+  </main>
+  <script src="/app.js"></script>
+  <script>
+    fetch('/api/eu').then((r) => r.ok ? r.json() : Promise.reject()).then((u) => {
+      document.getElementById('nome').textContent = u.nome;
+    }).catch(() => { location.href = '/login.html'; });
+    document.getElementById('sair').addEventListener('click', async () => {
+      await chamarApi('/api/logout');
+      location.href = '/login.html';
+    });
+  </script>
+</body>
+</html>
