@@ -1,4 +1,5 @@
 // Rotas de conta: cadastro, login, logout e "quem sou eu".
+const { criarColaboradorDaConta } = require('../banco');
 const { hashSenha, conferirSenha, criarSessao, usuarioDaSessao, encerrarSessao, DURACAO_SESSAO_MS } = require('../autenticacao');
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -35,8 +36,9 @@ module.exports = function rotasAuth(db) {
           ? erro(409, 'Esse usuário já está em uso.', 'usuario')
           : erro(409, 'Esse e-mail já está cadastrado.', 'email');
       }
-      db.prepare('INSERT INTO usuarios (nome, usuario, email, senha_hash) VALUES (?, ?, ?, ?)')
+      const { lastInsertRowid } = db.prepare('INSERT INTO usuarios (nome, usuario, email, senha_hash) VALUES (?, ?, ?, ?)')
         .run(nome, usuario, email, hashSenha(corpo.senha));
+      criarColaboradorDaConta(db, Number(lastInsertRowid), nome);
       return { status: 201, corpo: { ok: true } };
     },
 

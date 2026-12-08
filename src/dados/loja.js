@@ -27,7 +27,8 @@ function diasDoPeriodo({ inicio, fim } = PERIODO) {
   return dias;
 }
 
-function carregarLoja(lojaId = 'L004') {
+// `db` (opcional) acrescenta as pessoas cadastradas pelo sistema aos colaboradores do CSV.
+function carregarLoja(lojaId = 'L004', db = null) {
   const loja = ler('lojas.csv').find((l) => l.loja_id === lojaId);
   if (!loja) throw new Error(`Loja ${lojaId} não encontrada em dados/lojas.csv`);
 
@@ -41,6 +42,14 @@ function carregarLoja(lojaId = 'L004') {
       admissao: paraIso(c.data_admissao), desligamento: paraIso(c.data_desligamento),
       anotacao: c.anotacao_do_gerente,
     });
+  }
+
+  if (db) {
+    for (const e of db.prepare('SELECT id, nome, cargo, admissao FROM colaboradores_extra WHERE loja_id = ? ORDER BY usuario_id').all(lojaId)) {
+      if (vistos.has(e.id)) continue;
+      vistos.add(e.id);
+      colaboradores.push({ id: e.id, nome: e.nome, cargo: e.cargo, admissao: e.admissao, desligamento: null, anotacao: '' });
+    }
   }
 
   const ferias = ler('ferias.csv').filter((f) => f.loja_id === lojaId)

@@ -6,7 +6,7 @@ const LOJA = 'L004';
 
 module.exports = function rotasEscala(db) {
   return {
-    'GET /api/escala/dados': () => ({ status: 200, corpo: carregarLoja(LOJA) }),
+    'GET /api/escala/dados': () => ({ status: 200, corpo: carregarLoja(LOJA, db) }),
 
     'GET /api/escala': () => {
       const trabalham = {};
@@ -19,7 +19,7 @@ module.exports = function rotasEscala(db) {
     // Marca ou desmarca um dia de trabalho: { data, colaborador, trabalha }
     'PUT /api/escala': ({ corpo }) => {
       const { data, colaborador, trabalha } = corpo;
-      const loja = carregarLoja(LOJA);
+      const loja = carregarLoja(LOJA, db);
       const pessoa = loja.colaboradores.find((c) => c.id === colaborador);
       if (!pessoa) return { status: 400, corpo: { erro: 'Colaborador desconhecido.' } };
       if (!loja.dias.some((d) => d.data === data)) return { status: 400, corpo: { erro: 'Data fora do período da escala.' } };

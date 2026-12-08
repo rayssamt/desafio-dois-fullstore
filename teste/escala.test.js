@@ -47,6 +47,14 @@ test('API da escala exige login e grava só dias disponíveis', async () => {
     await json('/api/cadastro', 'POST', { nome: 'Ana', usuario: 'ana', email: 'a@a.test', senha: 'senha-segura-1' });
     const cookie = (await json('/api/login', 'POST', { identificador: 'ana', senha: 'senha-segura-1' })).headers.get('set-cookie').split(';')[0];
 
+    // quem se cadastra passa a aparecer na escala, junto com os 11 dos CSVs
+    const dados = await (await json('/api/escala/dados', 'GET', null, cookie)).json();
+    assert.strictEqual(dados.colaboradores.length, 12);
+    const ana = dados.colaboradores.find((c) => c.nome === 'Ana');
+    assert.ok(ana && ana.indisponiveis.length === 0);
+    assert.strictEqual((await json('/api/escala', 'PUT', { data: '2027-03-02', colaborador: ana.id, trabalha: true }, cookie)).status, 200);
+    await json('/api/escala', 'PUT', { data: '2027-03-02', colaborador: ana.id, trabalha: false }, cookie);
+
     assert.strictEqual((await json('/api/escala', 'PUT', { data: '2027-03-02', colaborador: 'C0031', trabalha: true }, cookie)).status, 200);
     assert.strictEqual((await json('/api/escala', 'PUT', { data: '2027-03-09', colaborador: 'C0035', trabalha: true }, cookie)).status, 409); // férias
     assert.strictEqual((await json('/api/escala', 'PUT', { data: '2027-03-10', colaborador: 'C1203', trabalha: true }, cookie)).status, 409); // antes da admissão
