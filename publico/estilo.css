@@ -25,24 +25,46 @@ button.secundario { background: transparent; color: var(--cor); border: 1px soli
 .rodape a { color: var(--cor); font-weight: 600; }
 
 /* Tela da escala */
-body.larga { display: block; place-items: unset; }
-.topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; max-width: 100%; margin-bottom: 1rem; }
-.topo h1 { margin: 0; font-size: 1.3rem; color: var(--cor); }
-.topo p { margin: 0; color: var(--suave); font-size: .9rem; }
-.rolagem { overflow-x: auto; background: var(--cartao); border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.08); }
-table.escala { border-collapse: separate; border-spacing: 0; font-size: .8rem; }
-.escala th, .escala td { padding: .25rem; text-align: center; border-bottom: 1px solid var(--borda); border-right: 1px solid var(--borda); min-width: 2.1rem; }
-.escala th.semana { background: #ece4f3; color: var(--cor-hover); }
+body.larga { display: block; place-items: unset; padding: 1rem clamp(.75rem, 2vw, 2rem) 2rem; }
+.pagina { max-width: 100rem; margin: 0 auto; }
+.topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
+.topo h1 { margin: 0; font-size: 1.4rem; color: var(--cor); line-height: 1.2; }
+.topo p { margin: .15rem 0 0; color: var(--suave); font-size: .9rem; }
+.resumo { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+.resumo li { padding: .35rem .75rem; background: var(--cartao); border: 1px solid var(--borda); border-radius: 999px; font-size: .85rem; color: var(--suave); }
+.resumo b { color: var(--texto); }
+.rolagem { overflow: auto; max-height: calc(100vh - 15rem); min-height: 14rem; background: var(--cartao); border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.08); }
+table.escala { border-collapse: separate; border-spacing: 0; font-size: .8rem; width: max-content; min-width: 100%; }
+.escala th, .escala td { padding: .2rem; text-align: center; border-bottom: 1px solid #ece8f0; min-width: 2.4rem; }
+.escala .ini-sem { border-left: 2px solid #c9b6dc; }
+.escala thead th { position: sticky; z-index: 2; background: #f3edf8; }
+.escala thead tr:first-child th { top: 0; height: 2rem; color: var(--cor-hover); font-size: .75rem; letter-spacing: .02em; }
+.escala thead tr:nth-child(2) th { top: 2rem; border-bottom: 2px solid #c9b6dc; padding: .3rem .2rem; line-height: 1.15; }
+.escala th .ds { display: block; font-size: .65rem; font-weight: 600; text-transform: uppercase; color: var(--suave); }
+.escala th .dn { display: block; font-size: .85rem; }
 .escala th.dom, .escala td.dom { background: #faf6fd; }
-.escala .nome { position: sticky; left: 0; z-index: 1; background: var(--cartao); min-width: 11rem; text-align: left; padding: .35rem .6rem; }
-.escala .nome small { display: block; color: var(--suave); font-weight: 400; }
-.escala .nome .nota { font-style: italic; max-width: 14rem; white-space: normal; }
-.escala button.cel { width: 1.8rem; height: 1.8rem; padding: 0; border-radius: 6px; background: #fff; color: var(--suave); border: 1px solid var(--borda); }
+.escala thead th.dom { background: #ebe1f4; }
+.escala .nome { position: sticky; left: 0; z-index: 3; background: var(--cartao); min-width: 13rem; max-width: 15rem; text-align: left; padding: .4rem .75rem; border-right: 2px solid #c9b6dc; }
+.escala thead .nome { z-index: 4; background: #f3edf8; vertical-align: bottom; color: var(--texto); }
+.escala .nome b { display: block; font-size: .85rem; }
+.escala .nome small { display: block; color: var(--suave); font-weight: 400; font-size: .72rem; }
+.escala .nome .nota { font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 13.5rem; }
+.escala tbody tr:hover td, .escala tbody tr:hover .nome { background: #f6f1fa; }
+.escala button.cel { display: block; margin: 0 auto; width: 1.9rem; height: 1.9rem; padding: 0; border-radius: 6px; background: #fff; color: var(--suave); border: 1px solid var(--borda); transition: transform .08s, background .08s; }
+.escala button.cel:hover:not(:disabled) { background: #ece4f3; border-color: var(--cor); transform: scale(1.08); }
 .escala button.cel.trab { background: var(--cor); color: #fff; border-color: var(--cor); }
-.escala button.cel.indisp { background: repeating-linear-gradient(45deg, #eee, #eee 4px, #ddd 4px, #ddd 8px); cursor: not-allowed; border-color: #ccc; }
-.escala tfoot td, .escala tfoot th { font-weight: 600; background: #f7f4fa; }
-.legenda { margin: .75rem 0 0; font-size: .85rem; color: var(--suave); }
+.escala button.cel.trab:hover:not(:disabled) { background: var(--cor-hover); }
+.escala button.cel.indisp { background: repeating-linear-gradient(45deg, #f1eff3, #f1eff3 4px, #e0dce5 4px, #e0dce5 8px); cursor: not-allowed; border-color: #d4cfdb; opacity: 1; }
 .escala button.cel.fixo { cursor: not-allowed; font-size: .7rem; opacity: 1; }
+.escala tfoot td, .escala tfoot th { position: sticky; bottom: 0; z-index: 2; font-weight: 600; background: #f3edf8; border-top: 2px solid #c9b6dc; border-bottom: 0; }
+.escala tfoot .nome { z-index: 4; }
+.escala tfoot small { color: var(--suave); font-weight: 400; }
+.chips { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin: .9rem 0 0; padding: 0; list-style: none; font-size: .82rem; color: var(--suave); }
+.chips li { display: flex; align-items: center; gap: .4rem; }
+.chips i { display: inline-block; width: 1.1rem; height: 1.1rem; border-radius: 4px; border: 1px solid var(--borda); background: #fff; font-style: normal; font-size: .6rem; line-height: 1rem; text-align: center; }
+.chips i.c-trab { background: var(--cor); border-color: var(--cor); color: #fff; }
+.chips i.c-indisp { background: repeating-linear-gradient(45deg, #f1eff3, #f1eff3 3px, #e0dce5 3px, #e0dce5 6px); }
+.legenda { margin: .75rem 0 0; font-size: .85rem; color: var(--suave); }
 .acoes { display: flex; gap: .5rem; flex-wrap: wrap; }
 dialog { width: min(24rem, calc(100vw - 2rem)); padding: 1.5rem; border: 0; border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.25); color: var(--texto); background: var(--cartao); }
 dialog::backdrop { background: rgba(0,0,0,.4); }

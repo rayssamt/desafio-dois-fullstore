@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="/estilo.css">
 </head>
 <body class="larga">
+  <main class="pagina">
   <header class="topo">
     <div>
       <h1 id="titulo">Escala</h1>
@@ -41,12 +42,21 @@
       </div>
     </form>
   </dialog>
+  <ul class="resumo" id="resumo" aria-label="Resumo"></ul>
   <div id="msg" class="mensagem" role="alert" hidden></div>
   <div class="rolagem"><table class="escala" id="tabela" aria-label="Escala da loja"></table></div>
-  <p class="legenda">Clique em um dia para marcar trabalho (roxo) ou folga (branco). Cadeado: dia fixo de trabalho (regra). Dias listrados: férias, antes da admissão ou depois do desligamento. Rodapé: quantos trabalham / cobertura mínima do dia.</p>
+  <ul class="chips" aria-label="Legenda">
+    <li><i class="c-trab">✓</i> Trabalha (clique para alternar)</li>
+    <li><i></i> Folga</li>
+    <li><i class="c-trab">🔒</i> Dia fixo de trabalho</li>
+    <li><i class="c-indisp"></i> Indisponível (férias, antes da admissão ou depois do desligamento)</li>
+    <li>Rodapé: quem trabalha / cobertura mínima do dia</li>
+  </ul>
+  </main>
   <script src="/app.js"></script>
   <script>
-    const NOMES = { seg: 'S', ter: 'T', qua: 'Q', qui: 'Q', sex: 'S', sab: 'S', dom: 'D' };
+    const NOMES = { seg: 'seg', ter: 'ter', qua: 'qua', qui: 'qui', sex: 'sex', sab: 'sáb', dom: 'dom' };
+    const DIA_COMPLETO = { seg: 'segunda', ter: 'terça', qua: 'quarta', qui: 'quinta', sex: 'sexta', sab: 'sábado', dom: 'domingo' };
     const tabela = document.getElementById('tabela');
     const msg = document.getElementById('msg');
     let loja, trabalham = {};
@@ -69,15 +79,25 @@
       document.getElementById('periodo').textContent = `${fmt(loja.periodo.inicio)} a ${fmt(loja.periodo.fim)}/2027 · gerente: ${loja.loja.gerente}`;
       tabela.replaceChildren();
 
-      const semanas = el('tr', {}, el('th', { className: 'nome' }, 'Semana'));
-      const dias = el('tr', {}, el('th', { className: 'nome' }, 'Colaborador'));
-      for (let s = 0; s < 4; s++) semanas.append(el('th', { className: 'semana', colSpan: 7 }, `Semana ${s + 1}`));
-      for (const d of loja.dias) dias.append(el('th', { className: d.dia === 'dom' ? 'dom' : '', title: d.data }, `${NOMES[d.dia]}\n${d.data.slice(8)}`));
+      document.getElementById('resumo').replaceChildren(
+        el('li', {}, el('b', {}, String(loja.colaboradores.length)), ' colaboradores'),
+        el('li', {}, el('b', {}, String(loja.dias.length)), ' dias · 4 semanas'),
+        el('li', {}, 'Abre aos domingos: ', el('b', {}, loja.loja.abreDomingo ? 'sim' : 'não')),
+      );
+
+      const semanas = el('tr', {}, el('th', { className: 'nome', rowSpan: 2, scope: 'col' }, 'Colaborador'));
+      const dias = el('tr');
+      for (let s = 0; s < 4; s++) {
+        const ini = loja.dias[s * 7].data, fimSem = loja.dias[s * 7 + 6].data;
+        semanas.append(el('th', { className: 'semana ini-sem', colSpan: 7, scope: 'colgroup' }, `Semana ${s + 1} · ${fmt(ini)} a ${fmt(fimSem)}`));
+      }
+      for (const d of loja.dias) dias.append(el('th', { className: [d.dia === 'dom' ? 'dom' : '', d.dia === 'seg' ? 'ini-sem' : ''].join(' ').trim(), scope: 'col', title: `${DIA_COMPLETO[d.dia]}, ${fmt(d.data)}` }, el('span', { className: 'ds' }, NOMES[d.dia]), el('span', { className: 'dn' }, d.data.slice(8))));
       tabela.append(el('thead', {}, semanas, dias));
 
       const corpo = el('tbody');
       for (const c of loja.colaboradores) {
-        const nome = el('th', { className: 'nome', scope: 'row' }, c.nome, el('small', {}, [c.cargo, c.jornada === 'meio_periodo' ? 'meio período' : null, c.regime ? `${c.regime.trabalho}x${c.regime.folga}` : null].filter(Boolean).join(' · ')));
+        const detalhe = [c.cargo, c.jornada === 'meio_periodo' ? 'meio período' : null, c.regime ? `${c.regime.trabalho}x${c.regime.folga}` : null].filter(Boolean).join(' · ');
+        const nome = el('th', { className: 'nome', scope: 'row', title: c.anotacao ? `${c.nome}: ${c.anotacao}` : c.nome }, el('b', {}, c.nome), el('small', {}, detalhe));
         if (c.anotacao) nome.append(el('small', { className: 'nota' }, c.anotacao));
         const tr = el('tr', {}, nome);
         for (const d of loja.dias) {
@@ -92,14 +112,17 @@
           b.setAttribute('aria-pressed', String(on));
           b.setAttribute('aria-label', `${c.nome}, ${fmt(d.data)}: ${indisp ? 'indisponível' : fixo ? 'trabalha (dia fixo)' : on ? 'trabalha' : 'folga'}`);
           b.addEventListener('click', () => alternar(c.id, d.data, !trabalha(d.data, c.id)));
-          tr.append(el('td', { className: d.dia === 'dom' ? 'dom' : '' }, b));
+          tr.append(el('td', { className: [d.dia === 'dom' ? 'dom' : '', d.dia === 'seg' ? 'ini-sem' : ''].join(' ').trim() }, b));
         }
         corpo.append(tr);
       }
       tabela.append(corpo);
 
-      const rodape = el('tr', {}, el('th', { className: 'nome' }, 'Trabalham / mínimo'));
-      for (const d of loja.dias) rodape.append(el('td', { className: d.dia === 'dom' ? 'dom' : '' }, `${(trabalham[d.data] || []).length}/${loja.cobertura[d.dia]}`));
+      const rodape = el('tr', {}, el('th', { className: 'nome', scope: 'row' }, 'Trabalham / mínimo'));
+      for (const d of loja.dias) {
+        rodape.append(el('td', { className: [d.dia === 'dom' ? 'dom' : '', d.dia === 'seg' ? 'ini-sem' : ''].join(' ').trim(), title: `${(trabalham[d.data] || []).length} trabalham; cobertura mínima ${loja.cobertura[d.dia]}` },
+          String((trabalham[d.data] || []).length), el('small', {}, `/${loja.cobertura[d.dia]}`)));
+      }
       tabela.append(el('tfoot', {}, rodape));
     }
 
