@@ -12,8 +12,35 @@
       <h1 id="titulo">Escala</h1>
       <p id="periodo"></p>
     </div>
-    <button id="sair" class="secundario" type="button">Sair</button>
+    <div class="acoes">
+      <button id="novo" class="secundario" type="button">Adicionar colaborador</button>
+      <button id="sair" class="secundario" type="button">Sair</button>
+    </div>
   </header>
+  <dialog id="dialogo" aria-labelledby="dialogo-titulo">
+    <form id="form-colab" novalidate>
+      <h2 id="dialogo-titulo" class="marca">Novo colaborador</h2>
+      <div id="msg-colab" class="mensagem" role="alert" hidden></div>
+      <label>Nome <input name="nome" required></label>
+      <label>Cargo
+        <select name="cargo"><option value="vendedor">Vendedor</option><option value="gerente">Gerente</option></select>
+      </label>
+      <label>Jornada
+        <select name="jornada"><option value="integral">Integral</option><option value="meio_periodo">Meio período</option></select>
+      </label>
+      <label>Data de admissão <input name="admissao" type="date" required></label>
+      <fieldset>
+        <legend>Regime (opcional)</legend>
+        <label>Dias de trabalho <input name="diasTrabalho" type="number" min="1" max="7" inputmode="numeric"></label>
+        <label>Dias de folga <input name="diasFolga" type="number" min="1" max="7" inputmode="numeric"></label>
+        <p class="legenda">Com regime, o ciclo (ex.: 4 de trabalho e 3 de folga) vem pré-marcado a partir da admissão, e você pode ajustar.</p>
+      </fieldset>
+      <div class="botoes">
+        <button type="submit">Cadastrar</button>
+        <button type="button" id="cancelar" class="secundario">Cancelar</button>
+      </div>
+    </form>
+  </dialog>
   <div id="msg" class="mensagem" role="alert" hidden></div>
   <div class="rolagem"><table class="escala" id="tabela" aria-label="Escala da loja"></table></div>
   <p class="legenda">Clique em um dia para marcar trabalho (roxo) ou folga (branco). Cadeado: dia fixo de trabalho (regra). Dias listrados: férias, antes da admissão ou depois do desligamento. Rodapé: quantos trabalham / cobertura mínima do dia.</p>
@@ -50,7 +77,7 @@
 
       const corpo = el('tbody');
       for (const c of loja.colaboradores) {
-        const nome = el('th', { className: 'nome', scope: 'row' }, c.nome, el('small', {}, c.cargo));
+        const nome = el('th', { className: 'nome', scope: 'row' }, c.nome, el('small', {}, [c.cargo, c.jornada === 'meio_periodo' ? 'meio período' : null, c.regime ? `${c.regime.trabalho}x${c.regime.folga}` : null].filter(Boolean).join(' · ')));
         if (c.anotacao) nome.append(el('small', { className: 'nota' }, c.anotacao));
         const tr = el('tr', {}, nome);
         for (const d of loja.dias) {
@@ -88,6 +115,23 @@
       msg.textContent = (await r.json().catch(() => ({}))).erro || 'Não foi possível salvar.';
       msg.hidden = false;
     }
+
+    const dialogo = document.getElementById('dialogo');
+    const formColab = document.getElementById('form-colab');
+    const msgColab = document.getElementById('msg-colab');
+    document.getElementById('novo').addEventListener('click', () => { formColab.reset(); msgColab.hidden = true; dialogo.showModal(); });
+    document.getElementById('cancelar').addEventListener('click', () => dialogo.close());
+    formColab.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      msgColab.hidden = true;
+      formColab.querySelectorAll('input,select').forEach((i) => i.removeAttribute('aria-invalid'));
+      const { ok, corpo } = await chamarApi('/api/colaboradores', Object.fromEntries(new FormData(formColab)));
+      if (ok) { dialogo.close(); return carregar(); }
+      msgColab.textContent = corpo.erro || 'Não foi possível cadastrar.';
+      msgColab.hidden = false;
+      const campo = corpo.campo && formColab.elements[corpo.campo];
+      if (campo) { campo.setAttribute('aria-invalid', 'true'); campo.focus(); }
+    });
 
     document.getElementById('sair').addEventListener('click', async () => { await chamarApi('/api/logout'); location.href = '/login.html'; });
     carregar().catch(() => { msg.textContent = 'Não foi possível carregar a escala.'; msg.hidden = false; });

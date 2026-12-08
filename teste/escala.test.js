@@ -7,6 +7,7 @@ const { abrirBanco } = require('../src/banco');
 const { criarServidor } = require('../src/servidor');
 const { carregarLoja } = require('../src/dados/loja');
 const { lerCsv } = require('../src/dados/csv');
+const { diasDoCiclo } = require('../src/regras/ciclo');
 const { diasFixos } = require('../src/regras/dias_fixos');
 
 const PASTA = path.join(__dirname, '..', 'dados');
@@ -38,6 +39,19 @@ test('dias fixos: Kaique nas segundas, Tatiane nas terças, só quando disponív
   // dia em que a pessoa está de férias não vira dia fixo
   const ferias = diasFixos(loja, [{ colaborador: 'C0035', dia: 'ter' }]); // Marcelo, férias 08 a 14/03
   assert.deepStrictEqual(ferias.C0035, ['2027-03-02', '2027-03-16', '2027-03-23']);
+});
+
+test('ciclo 4x3 do Otávio a partir de 22/03 (e respeita indisponibilidade)', () => {
+  const loja = carregarLoja('L004');
+  const otavio = { admissao: '2027-03-22', regime: { trabalho: 4, folga: 3 }, indisponiveis: [] };
+  assert.deepStrictEqual(diasDoCiclo(otavio, loja), ['2027-03-22', '2027-03-23', '2027-03-24', '2027-03-25']);
+  const semRegime = { admissao: '2027-03-01', regime: null, indisponiveis: [] };
+  assert.deepStrictEqual(diasDoCiclo(semRegime, loja), []);
+  // ciclo 4x3 desde 01/03 cobre seg-qui das 4 semanas; um dia indisponível some
+  const todo = { admissao: '2027-03-01', regime: { trabalho: 4, folga: 3 }, indisponiveis: ['2027-03-02'] };
+  const dias = diasDoCiclo(todo, loja);
+  assert.strictEqual(dias.length, 15);
+  assert.ok(!dias.includes('2027-03-02'));
 });
 
 test('leitor de CSV respeita aspas e vírgulas', () => {
@@ -78,6 +92,26 @@ test('API da escala exige login e grava só dias disponíveis', async () => {
     assert.deepStrictEqual(fixa.trabalham['2027-03-02'].sort(), ['C0031', 'C0037']);
     assert.strictEqual((await json('/api/escala', 'PUT', { data: '2027-03-01', colaborador: 'C0033', trabalha: false }, cookie)).status, 409);
     assert.strictEqual((await json('/api/escala', 'PUT', { data: '2027-03-02', colaborador: 'C0037', trabalha: false }, cookie)).status, 409);
+
+    // cadastro de colaborador: validação e ciclo pré-marcado, ajustável à mão
+    assert.strictEqual((await json('/api/colaboradores', 'POST', { nome: 'X' })).status, 401);
+    const ruim = await json('/api/colaboradores', 'POST', { nome: 'Otávio', cargo: 'vendedor', jornada: 'meio_periodo', admissao: '2027-03-22', diasTrabalho: 4 }, cookie);
+    assert.strictEqual(ruim.status, 400);
+    assert.strictEqual((await ruim.json()).campo, 'diasFolga');
+    assert.strictEqual((await json('/api/colaboradores', 'POST', { nome: 'Otávio', cargo: 'chefe', jornada: 'integral', admissao: '2027-03-22' }, cookie)).status, 400);
+    const novo = await json('/api/colaboradores', 'POST', { nome: 'Otávio', cargo: 'vendedor', jornada: 'meio_periodo', admissao: '2027-03-22', diasTrabalho: '4', diasFolga: '3' }, cookie);
+    assert.strictEqual(novo.status, 201);
+    const otavioId = (await novo.json()).id;
+    const d2 = await (await json('/api/escala/dados', 'GET', null, cookie)).json();
+    const o = d2.colaboradores.find((c) => c.id === otavioId);
+    assert.deepStrictEqual(o.regime, { trabalho: 4, folga: 3 });
+    assert.strictEqual(o.jornada, 'meio_periodo');
+    assert.strictEqual(o.indisponiveis.length, 21);
+    assert.strictEqual((await json('/api/escala', 'PUT', { data: '2027-03-10', colaborador: otavioId, trabalha: true }, cookie)).status, 409);
+    const cic = await (await json('/api/escala', 'GET', null, cookie)).json();
+    assert.ok(['22', '23', '24', '25'].every((d) => cic.trabalham[`2027-03-${d}`].includes(otavioId)));
+    assert.ok(!(cic.trabalham['2027-03-26'] || []).includes(otavioId));
+    assert.strictEqual((await json('/api/escala', 'PUT', { data: '2027-03-25', colaborador: otavioId, trabalha: false }, cookie)).status, 200);
 
     let esc = await (await json('/api/escala', 'GET', null, cookie)).json();
     assert.deepStrictEqual(esc.trabalham['2027-03-02'].sort(), ['C0031', 'C0037']);

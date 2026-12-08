@@ -44,6 +44,17 @@ function migrar(db) {
       cargo      TEXT NOT NULL,
       admissao   TEXT NOT NULL
     );
+    -- Colaboradores cadastrados pelo formulário da escala. dias_trabalho/dias_folga vazios = sem regime fixo.
+    CREATE TABLE IF NOT EXISTS colaboradores_manuais (
+      id            TEXT PRIMARY KEY,
+      loja_id       TEXT NOT NULL,
+      nome          TEXT NOT NULL,
+      cargo         TEXT NOT NULL,
+      jornada       TEXT NOT NULL,
+      admissao      TEXT NOT NULL,
+      dias_trabalho INTEGER,
+      dias_folga    INTEGER
+    );
   `);
   // Contas criadas antes desta tabela existir também entram na escala.
   for (const u of db.prepare('SELECT id, nome FROM usuarios WHERE id NOT IN (SELECT usuario_id FROM colaboradores_extra)').all()) {

@@ -39,6 +39,8 @@ npm start      # abre em http://localhost:3000 (a tela inicial é o login)
 npm test       # testes de cadastro e login
 ```
 
+Depois de entrar, a tela **Escala** (`/escala.html`) mostra a loja L004 de 01 a 28/03/2027 com os dados de `dados/*.csv`, que são só lidos, nunca alterados. O botão **Adicionar colaborador** cadastra mais gente, com jornada e, se quiser, um regime próprio (ex.: 4 dias de trabalho e 3 de folga, que vem pré-marcado e pode ser ajustado). A escala não é obrigatoriamente 5x2.
+
 O banco é um arquivo SQLite local em `banco/aurora.db`, criado na primeira execução e fora do git.
 
 ## Pastas
@@ -51,7 +53,7 @@ O banco é um arquivo SQLite local em `banco/aurora.db`, criado na primeira exec
 | `dados/` | As lojas, os colaboradores, a cobertura mínima e as férias |
 | `saida/` | A escala que o seu sistema gerar ou salvar |
 | `src/` | O servidor: `servidor.js`, `banco.js`, `autenticacao.js` e uma pasta `rotas/` com um arquivo por área |
-| `src/regras/` | As regras da escala, uma por arquivo (hoje: dias fixos de trabalho) |
+| `src/regras/` | As regras da escala, uma por arquivo (hoje: dias fixos de trabalho e ciclos de trabalho/folga) |
 | `publico/` | As telas (HTML, CSS e JS do navegador) |
 | `teste/` | Os testes automatizados |
 | `banco/` | O arquivo do banco SQLite (não vai para o git) |

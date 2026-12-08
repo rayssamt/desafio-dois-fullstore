@@ -52,6 +52,17 @@ function carregarLoja(lojaId = 'L004', db = null) {
     }
   }
 
+  if (db) {
+    for (const m of db.prepare('SELECT * FROM colaboradores_manuais WHERE loja_id = ? ORDER BY id').all(lojaId)) {
+      if (vistos.has(m.id)) continue;
+      vistos.add(m.id);
+      colaboradores.push({
+        id: m.id, nome: m.nome, cargo: m.cargo, jornada: m.jornada, admissao: m.admissao, desligamento: null, anotacao: '',
+        regime: m.dias_trabalho ? { trabalho: m.dias_trabalho, folga: m.dias_folga } : null,
+      });
+    }
+  }
+
   const ferias = ler('ferias.csv').filter((f) => f.loja_id === lojaId)
     .map((f) => ({ colaborador: f.colaborador_id, inicio: paraIso(f.inicio), fim: paraIso(f.fim) }));
 
@@ -60,6 +71,8 @@ function carregarLoja(lojaId = 'L004', db = null) {
 
   const dias = diasDoPeriodo();
   for (const c of colaboradores) {
+    c.jornada ??= 'integral';
+    c.regime ??= null;
     const fer = ferias.filter((f) => f.colaborador === c.id);
     c.indisponiveis = dias.map((d) => d.data).filter((data) =>
       (c.admissao && data < c.admissao) || (c.desligamento && data > c.desligamento) ||

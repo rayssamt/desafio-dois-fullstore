@@ -43,3 +43,12 @@ table.escala { border-collapse: separate; border-spacing: 0; font-size: .8rem; }
 .escala tfoot td, .escala tfoot th { font-weight: 600; background: #f7f4fa; }
 .legenda { margin: .75rem 0 0; font-size: .85rem; color: var(--suave); }
 .escala button.cel.fixo { cursor: not-allowed; font-size: .7rem; opacity: 1; }
+.acoes { display: flex; gap: .5rem; flex-wrap: wrap; }
+dialog { width: min(24rem, calc(100vw - 2rem)); padding: 1.5rem; border: 0; border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.25); color: var(--texto); background: var(--cartao); }
+dialog::backdrop { background: rgba(0,0,0,.4); }
+select { display: block; width: 100%; margin-top: .35rem; padding: .65rem .75rem; font: inherit; border: 1px solid var(--borda); border-radius: 8px; background: #fff; }
+fieldset { border: 1px solid var(--borda); border-radius: 8px; margin: 0 0 1rem; padding: .75rem; }
+legend { font-size: .85rem; font-weight: 600; padding: 0 .35rem; }
+fieldset label { margin-bottom: .6rem; }
+.botoes { display: flex; gap: .5rem; }
+.botoes button { flex: 1; }

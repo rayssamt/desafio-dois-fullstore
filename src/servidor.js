@@ -49,7 +49,7 @@ function responder(res, status, corpo, cabecalhos = {}) {
 }
 
 function criarServidor(db = abrirBanco()) {
-  const rotas = { ...require('./rotas/auth')(db), ...require('./rotas/escala')(db) };
+  const rotas = { ...require('./rotas/auth')(db), ...require('./rotas/escala')(db), ...require('./rotas/colaboradores')(db) };
 
   return http.createServer(async (req, res) => {
     try {
