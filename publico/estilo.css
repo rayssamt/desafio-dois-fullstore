@@ -42,3 +42,4 @@ table.escala { border-collapse: separate; border-spacing: 0; font-size: .8rem; }
 .escala button.cel.indisp { background: repeating-linear-gradient(45deg, #eee, #eee 4px, #ddd 4px, #ddd 8px); cursor: not-allowed; border-color: #ccc; }
 .escala tfoot td, .escala tfoot th { font-weight: 600; background: #f7f4fa; }
 .legenda { margin: .75rem 0 0; font-size: .85rem; color: var(--suave); }
+.escala button.cel.fixo { cursor: not-allowed; font-size: .7rem; opacity: 1; }

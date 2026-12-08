@@ -7,6 +7,7 @@ const { abrirBanco } = require('../src/banco');
 const { criarServidor } = require('../src/servidor');
 const { carregarLoja } = require('../src/dados/loja');
 const { lerCsv } = require('../src/dados/csv');
+const { diasFixos } = require('../src/regras/dias_fixos');
 
 const PASTA = path.join(__dirname, '..', 'dados');
 const hashDados = () => crypto.createHash('sha256').update(
@@ -27,6 +28,16 @@ test('lê os CSVs da loja: duplicata, datas dd/mm/aaaa, cargo e indisponibilidad
   assert.strictEqual(por.C0036.indisponiveis.length, 7); // férias 17/03 a 23/03
   assert.deepStrictEqual(l.cobertura, { seg: 5, ter: 5, qua: 5, qui: 6, sex: 7, sab: 8, dom: 7 });
   assert.strictEqual(hashDados(), antes, 'os CSVs não podem mudar');
+});
+
+test('dias fixos: Kaique nas segundas, Tatiane nas terças, só quando disponíveis', () => {
+  const loja = carregarLoja('L004');
+  const f = diasFixos(loja);
+  assert.deepStrictEqual(f.C0033, ['2027-03-01', '2027-03-08', '2027-03-15', '2027-03-22']);
+  assert.deepStrictEqual(f.C0037, ['2027-03-02', '2027-03-09', '2027-03-16', '2027-03-23']);
+  // dia em que a pessoa está de férias não vira dia fixo
+  const ferias = diasFixos(loja, [{ colaborador: 'C0035', dia: 'ter' }]); // Marcelo, férias 08 a 14/03
+  assert.deepStrictEqual(ferias.C0035, ['2027-03-02', '2027-03-16', '2027-03-23']);
 });
 
 test('leitor de CSV respeita aspas e vírgulas', () => {
@@ -61,10 +72,17 @@ test('API da escala exige login e grava só dias disponíveis', async () => {
     assert.strictEqual((await json('/api/escala', 'PUT', { data: '2027-04-01', colaborador: 'C0031', trabalha: true }, cookie)).status, 400);
     assert.strictEqual((await json('/api/escala', 'PUT', { data: '2027-03-02', colaborador: 'X', trabalha: true }, cookie)).status, 400);
 
+    // dias fixos já vêm marcados e não podem virar folga
+    const fixa = await (await json('/api/escala', 'GET', null, cookie)).json();
+    assert.deepStrictEqual(fixa.trabalham['2027-03-01'], ['C0033']);
+    assert.deepStrictEqual(fixa.trabalham['2027-03-02'].sort(), ['C0031', 'C0037']);
+    assert.strictEqual((await json('/api/escala', 'PUT', { data: '2027-03-01', colaborador: 'C0033', trabalha: false }, cookie)).status, 409);
+    assert.strictEqual((await json('/api/escala', 'PUT', { data: '2027-03-02', colaborador: 'C0037', trabalha: false }, cookie)).status, 409);
+
     let esc = await (await json('/api/escala', 'GET', null, cookie)).json();
-    assert.deepStrictEqual(esc.trabalham, { '2027-03-02': ['C0031'] });
+    assert.deepStrictEqual(esc.trabalham['2027-03-02'].sort(), ['C0031', 'C0037']);
     await json('/api/escala', 'PUT', { data: '2027-03-02', colaborador: 'C0031', trabalha: false }, cookie);
     esc = await (await json('/api/escala', 'GET', null, cookie)).json();
-    assert.deepStrictEqual(esc.trabalham, {});
+    assert.deepStrictEqual(esc.trabalham['2027-03-02'], ['C0037']);
   } finally { servidor.close(); }
 });

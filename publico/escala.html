@@ -16,7 +16,7 @@
   </header>
   <div id="msg" class="mensagem" role="alert" hidden></div>
   <div class="rolagem"><table class="escala" id="tabela" aria-label="Escala da loja"></table></div>
-  <p class="legenda">Clique em um dia para marcar trabalho (roxo) ou folga (branco). Dias listrados: férias, antes da admissão ou depois do desligamento. Rodapé: quantos trabalham / cobertura mínima do dia.</p>
+  <p class="legenda">Clique em um dia para marcar trabalho (roxo) ou folga (branco). Cadeado: dia fixo de trabalho (regra). Dias listrados: férias, antes da admissão ou depois do desligamento. Rodapé: quantos trabalham / cobertura mínima do dia.</p>
   <script src="/app.js"></script>
   <script>
     const NOMES = { seg: 'S', ter: 'T', qua: 'Q', qui: 'Q', sex: 'S', sab: 'S', dom: 'D' };
@@ -56,13 +56,14 @@
         for (const d of loja.dias) {
           const indisp = c.indisponiveis.includes(d.data);
           const on = trabalha(d.data, c.id);
+          const fixo = (loja.fixos[c.id] || []).includes(d.data);
           const b = el('button', {
-            type: 'button', className: 'cel' + (on ? ' trab' : '') + (indisp ? ' indisp' : ''),
-            disabled: indisp, textContent: on ? '✓' : '',
-            title: indisp ? 'Indisponível' : `${c.nome} · ${fmt(d.data)}`,
+            type: 'button', className: 'cel' + (on ? ' trab' : '') + (indisp ? ' indisp' : '') + (fixo ? ' fixo' : ''),
+            disabled: indisp || fixo, textContent: fixo ? '🔒' : on ? '✓' : '',
+            title: indisp ? 'Indisponível' : fixo ? 'Dia fixo de trabalho' : `${c.nome} · ${fmt(d.data)}`,
           });
           b.setAttribute('aria-pressed', String(on));
-          b.setAttribute('aria-label', `${c.nome}, ${fmt(d.data)}: ${indisp ? 'indisponível' : on ? 'trabalha' : 'folga'}`);
+          b.setAttribute('aria-label', `${c.nome}, ${fmt(d.data)}: ${indisp ? 'indisponível' : fixo ? 'trabalha (dia fixo)' : on ? 'trabalha' : 'folga'}`);
           b.addEventListener('click', () => alternar(c.id, d.data, !trabalha(d.data, c.id)));
           tr.append(el('td', { className: d.dia === 'dom' ? 'dom' : '' }, b));
         }

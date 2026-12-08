@@ -51,6 +51,7 @@ O banco é um arquivo SQLite local em `banco/aurora.db`, criado na primeira exec
 | `dados/` | As lojas, os colaboradores, a cobertura mínima e as férias |
 | `saida/` | A escala que o seu sistema gerar ou salvar |
 | `src/` | O servidor: `servidor.js`, `banco.js`, `autenticacao.js` e uma pasta `rotas/` com um arquivo por área |
+| `src/regras/` | As regras da escala, uma por arquivo (hoje: dias fixos de trabalho) |
 | `publico/` | As telas (HTML, CSS e JS do navegador) |
 | `teste/` | Os testes automatizados |
 | `banco/` | O arquivo do banco SQLite (não vai para o git) |
